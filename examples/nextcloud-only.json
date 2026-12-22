@@ -1,0 +1,22 @@
+{
+  "schema_version": 2,
+  "manager": "standalone",
+  "instance": "cloud",
+  "hostname": "cloud.example.test",
+  "office": "none",
+  "apps": [],
+  "network": {
+    "defaults": {
+      "attachment": "bridge0",
+      "gateway": "192.0.2.1",
+      "dns": ["192.0.2.53"]
+    },
+    "nextcloud": {
+      "address": "192.0.2.20/24"
+    }
+  },
+  "tls": {
+    "mode": "external",
+    "trusted_proxies": ["192.0.2.10"]
+  }
+}

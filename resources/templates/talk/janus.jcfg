@@ -1,0 +1,34 @@
+general: {
+    configs_folder = "/usr/local/etc/janus"
+    plugins_folder = "/usr/local/libexec/janus/plugins"
+    transports_folder = "/usr/local/libexec/janus/transports"
+    events_folder = "/usr/local/libexec/janus/events"
+    interface = "${media_bind_ip}"
+    pid_file = "/var/run/cloud-janus/janus.pid"
+    debug_level = 3
+    debug_timestamps = true
+    debug_colors = false
+    log_rotate_sig = "SIGHUP"
+}
+media: {
+    ipv6 = false
+    rtp_port_range = "${talk_media_port_min}-${talk_media_port_max}"
+}
+nat: {
+${janus_mapping}    keep_private_host = true
+    ice_enforce_list = "${media_bind_ip}"
+    ice_tcp = false
+}
+plugins: {
+    disable = "libjanus_audiobridge.so,libjanus_duktape.so,libjanus_echotest.so,libjanus_lua.so,libjanus_nosip.so,libjanus_recordplay.so,libjanus_sip.so,libjanus_streaming.so,libjanus_textroom.so,libjanus_videocall.so"
+}
+transports: {
+    disable = "libjanus_http.so,libjanus_mqtt.so,libjanus_nanomsg.so,libjanus_pfunix.so,libjanus_rabbitmq.so"
+}
+loggers: {
+    disable = "libjanus_jsonlog.so"
+}
+events: {
+    broadcast = true
+    disable = "libjanus_gelfevh.so,libjanus_mqttevh.so,libjanus_nanomsgevh.so,libjanus_rabbitmqevh.so,libjanus_sampleevh.so"
+}

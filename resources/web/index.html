@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>fledglet · Browser installer</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/recipe-form.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page masthead-inner">
+      <span class="wordmark">fledglet</span>
+      <span class="session-label">Temporary local installer</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <h1>Install on FreeBSD</h1>
+      <p>Edit a reusable recipe for standalone FreeBSD or Sylve, review the plan, and apply it.</p>
+    </div>
+    <noscript><p class="notice">Enable JavaScript to use the browser installer.</p></noscript>
+
+    <div class="layout">
+      <div class="steps">
+        <section class="panel" aria-labelledby="access-heading">
+          <h2 id="access-heading">1. Connect</h2>
+          <form id="connect-form" class="control">
+            <p id="token-help">Use the launch token shown by <code>sh install.sh serve</code>.
+              For remote access, open the installer through your SSH tunnel.</p>
+            <label for="token">Launch token</label>
+            <div class="row">
+              <input id="token" type="password" autocomplete="off" spellcheck="false"
+                     aria-describedby="token-help">
+              <button id="connect" type="submit" disabled>Connect</button>
+            </div>
+          </form>
+          <p id="connection" class="note" role="status">Not connected.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="recipe-heading">
+          <h2 id="recipe-heading" tabindex="-1">2. Prepare a recipe</h2>
+          <div class="row">
+            <div class="control">
+              <label for="example">Example recipe</label>
+              <select id="example" disabled>
+                <option value="">Choose an example</option>
+                <option value="nextcloud-only">Nextcloud only</option>
+                <option value="eurooffice">Nextcloud with Euro-Office</option>
+                <option value="collabora-harp">Nextcloud with Collabora and HaRP</option>
+              </select>
+            </div>
+            <button id="load-example" type="button" disabled>Load example</button>
+          </div>
+          <div class="control">
+            <label for="recipe-file">Open a recipe file</label>
+            <input id="recipe-file" type="file" accept=".json,application/json" disabled>
+          </div>
+          <div class="row">
+            <button id="guided-editor" type="button" aria-controls="recipe-form" aria-pressed="false" disabled>Guided form</button>
+            <button id="json-editor" type="button" aria-controls="recipe-json" aria-pressed="true" disabled>Recipe JSON</button>
+          </div>
+          <fieldset id="recipe-form" class="recipe-form" hidden disabled>
+            <legend>Recipe settings</legend>
+          </fieldset>
+          <div id="recipe-json">
+            <label for="recipe">Recipe JSON</label>
+            <p id="recipe-help" class="note">Opening a file fills the editor locally (up to 64 KiB).
+              Enter credentials and protected host paths after review.</p>
+            <textarea id="recipe" rows="12" wrap="off" spellcheck="false" autocomplete="off"
+                      autocapitalize="off" aria-describedby="recipe-help"></textarea>
+          </div>
+          <div class="row">
+            <button id="plan-button" class="primary" type="button" disabled>Review plan</button>
+            <button id="export-recipe" type="button" disabled>Export reviewed recipe</button>
+          </div>
+          <p id="draft-note" class="note" role="status">Review the current draft before applying it.</p>
+        </section>
+
+        <details class="panel">
+          <summary>Resume an interrupted attempt</summary>
+          <p id="attempt-help">Enter the attempt ID to review a safe continuation. fledglet checks the
+            existing resources and will not replay an uncertain initialization.</p>
+          <form id="resume-form" class="control">
+            <label for="attempt">Attempt ID</label>
+            <div class="row">
+              <input id="attempt" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"
+                     aria-describedby="attempt-help">
+              <button id="resume-button" type="submit" disabled>Review continuation</button>
+            </div>
+          </form>
+        </details>
+
+        <section id="review" class="panel" aria-labelledby="review-heading" hidden>
+          <h2 id="review-heading" tabindex="-1">3. Review installation settings</h2>
+          <p id="review-note"></p>
+          <p>Scroll through the plan to check guest resources and connectivity. DNS, routing,
+            firewall rules and network isolation are administered outside fledglet.</p>
+          <pre id="plan-summary" tabindex="0" aria-label="Installation settings"></pre>
+          <details>
+            <summary>Show the full installation plan (JSON)</summary>
+            <pre id="plan" tabindex="0" aria-label="Expanded plan JSON"></pre>
+          </details>
+          <fieldset id="private-inputs" hidden>
+            <legend>Private installation inputs</legend>
+            <p class="note">For path fields, enter absolute paths on the FreeBSD host.
+              Keep certificate keys and vendor files in protected locations.</p>
+            <p id="vm-help" class="note" hidden>For Alpine VMs, start the installer with access to
+              an OpenSSH agent on the FreeBSD host. Load the permanent administrator key in that
+              agent and enter the matching public key path.</p>
+            <div id="fields" class="fields"></div>
+          </fieldset>
+          <div id="acme" hidden>
+            <label class="checkbox">
+              <input id="acme-agreement" type="checkbox" required>
+              <span>I accept the <a href="https://letsencrypt.org/repository/" target="_blank"
+                rel="noopener noreferrer">Let’s Encrypt subscriber agreement</a>.</span>
+            </label>
+          </div>
+          <button id="apply-button" class="primary" type="button" disabled>Start installation</button>
+        </section>
+      </div>
+
+      <section class="panel activity" aria-labelledby="activity-heading">
+        <h2 id="activity-heading" tabindex="-1">Installation status</h2>
+        <p id="status" class="status" role="status">Waiting for connection.</p>
+        <p id="error" class="notice" role="alert" tabindex="-1" hidden></p>
+        <p id="result-error" class="notice" hidden></p>
+        <pre id="progress" tabindex="0" aria-label="Installation progress" hidden></pre>
+        <div class="row">
+          <button id="check-status" type="button" disabled>Check status</button>
+          <button id="export-report" type="button" disabled>Export report</button>
+          <button id="stop" type="button" disabled>Stop installer</button>
+        </div>
+        <p class="note">Each launch runs one installation or continuation.
+          Export the handoff report before stopping, and keep it private.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="page">small installer. complete freedom. <span>made for FreeBSD.</span></footer>
+</body>
+</html>

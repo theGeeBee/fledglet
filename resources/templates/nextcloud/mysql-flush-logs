@@ -1,0 +1,24 @@
+#!/bin/sh
+# newsyslog's R flag executes this path and appends its numeric signal argument
+# (normally 1). That argument is deliberately unused; mariadbd is NOT signalled.
+# Verified: FreeBSD releng/15.1 usr.sbin/newsyslog/newsyslog.c:do_sigwork().
+# MariaDB 12.3 sql/sql_reload.cc handles ERROR and SLOW log flushes separately
+# from binary/relay logs. Unix-socket root authentication needs no stored secret.
+set -eu
+PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+export PATH
+[ "$(id -u)" -eq 0 ] || exit 1
+# Rotation while the daemon is deliberately stopped needs no reopen operation.
+# FreeBSD rc.subr uses exit 1 both for stopped and for errors. Only the
+# mysql rc script's exact stopped report (with no other diagnostic) can skip.
+observation=$(/usr/sbin/service mysql-server onestatus 2>&1) || {
+    status=$?
+    if [ "$status" -eq 1 ] && [ "$observation" = 'mysql is not running.' ]; then
+        exit 0
+    fi
+    printf '%s\n' 'Cannot confirm MariaDB status before reopening logs.' >&2
+    exit "$status"
+}
+exec /usr/local/bin/mariadb --no-defaults --protocol=socket \
+    --socket=/var/run/mysql/mysql.sock -u root --batch \
+    -e 'FLUSH NO_WRITE_TO_BINLOG ERROR LOGS; FLUSH NO_WRITE_TO_BINLOG SLOW LOGS;'

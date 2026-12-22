@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "manager": "standalone",
+  "instance": "cloud",
+  "hostname": "cloud.example.test",
+  "office": "eurooffice",
+  "apps": [],
+  "network": {
+    "defaults": {
+      "gateway": "192.0.2.1",
+      "dns": ["192.0.2.53"]
+    },
+    "nextcloud": {
+      "attachment": "bridge0",
+      "address": "192.0.2.20/24"
+    },
+    "office": {
+      "attachment": "office",
+      "address": "192.0.2.21/24"
+    }
+  },
+  "tls": {
+    "mode": "provided"
+  }
+}

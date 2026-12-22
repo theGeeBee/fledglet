@@ -1,0 +1,153 @@
+#!/bin/sh
+# PROVIDE: cloud_notify_push
+# REQUIRE: LOGIN mysql redis php_fpm apache24
+# KEYWORD: shutdown
+# Start after the Nextcloud installation worker has configured Client Push.
+# FreeBSD 15.1 daemon: -P tracks ROOT supervisor; -u applies only to child.
+# Stop supervisor, never just the respawned child. No reload command is offered.
+
+# shellcheck source=/dev/null
+. /etc/rc.subr
+
+name=cloud_notify_push
+# rc.subr consumes rcvar and the *_cmd functions.
+# shellcheck disable=SC2034
+rcvar=cloud_notify_push_enable
+command=/usr/sbin/daemon
+pidfile=/var/run/cloud-notify-push/supervisor.pid
+child_pidfile=/var/run/cloud-notify-push/child.pid
+# shellcheck disable=SC2034
+start_cmd=cloud_notify_push_start
+# shellcheck disable=SC2034
+stop_cmd=cloud_notify_push_stop
+# shellcheck disable=SC2034
+restart_cmd=cloud_notify_push_restart
+
+cloud_notify_push_layout()
+{
+    # Reject replaced private directories/log/binary; never repair foreign paths.
+    for entry in \
+        /usr/local/libexec/fledglet:0:0:755 \
+        /var/run/cloud-notify-push:0:0:700 \
+        /var/log/cloud-notify-push:0:0:700 \
+        /var/log/cloud-notify-push/notify_push.log:0:0:600 \
+        /usr/local/libexec/fledglet/notify_push:0:0:555
+    do
+        path=${entry%%:*}
+        expected=${entry#*:}
+        [ ! -L "$path" ] && [ "$(/usr/bin/stat -f '%u:%g:%Lp' "$path" 2>/dev/null)" = "$expected" ] || return 1
+    done
+    [ -d /usr/local/libexec/fledglet ] &&
+        [ -d /var/run/cloud-notify-push ] &&
+        [ -d /var/log/cloud-notify-push ] &&
+        [ -f /var/log/cloud-notify-push/notify_push.log ] &&
+        [ -f /usr/local/libexec/fledglet/notify_push ] &&
+        [ ! -L "$pidfile" ] && [ ! -L "$child_pidfile" ]
+}
+
+cloud_notify_push_start()
+{
+    # /var/run is volatile. Recreate only our absent private directory; never
+    # chmod/chown an existing or symlinked path to make ownership checks pass.
+    if [ ! -e /var/run/cloud-notify-push ] && [ ! -L /var/run/cloud-notify-push ]; then
+        /usr/bin/install -d -o root -g wheel -m 700 /var/run/cloud-notify-push || return 1
+    fi
+    cloud_notify_push_layout || { warn 'Client Push private layout is invalid'; return 1; }
+    if [ -n "$(check_pidfile "$pidfile" "$command")" ]; then
+        warn 'Client Push supervisor is already running'
+        return 1
+    fi
+    if [ -n "$(check_process /usr/local/libexec/fledglet/notify_push)" ]; then
+        warn 'Client Push child exists without a verified supervisor'
+        return 1
+    fi
+    # Retained PID files may represent an interrupted supervisor or child. Do
+    # not truncate/adopt them; normal daemon termination removes both files.
+    if [ -e "$pidfile" ] || [ -e "$child_pidfile" ]; then
+        warn 'Client Push retained PID files require recovery assessment'
+        return 1
+    fi
+    # Clear inherited service/interactive environments for BOTH supervisor and
+    # child. LOGIN_SETALL in daemon -u may reset resource limits: set the hard
+    # and soft core limit again AFTER dropping privileges. No secret arguments.
+    (
+        umask 077
+         exec /usr/bin/env -i PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin \
+             /usr/bin/limits -B -c 0 \
+            /usr/sbin/daemon -c -f -H -R 5 -C 3 \
+            -P "$pidfile" -p "$child_pidfile" -u www -m 3 \
+            -o /var/log/cloud-notify-push/notify_push.log \
+            /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin \
+             /usr/bin/limits -B -c 0 /usr/local/libexec/fledglet/notify_push \
+             --bind 127.0.0.1 --port 7867 --nextcloud-url http://127.0.0.1:7868/ \
+             --log-level warn --no-ansi /usr/local/www/nextcloud/config/config.php
+    )
+    # daemon detaching successfully is NOT application readiness. Worker must
+    # independently check TLS, WebSockets and authenticated event delivery.
+}
+
+cloud_notify_push_stop()
+{
+    # Only the protected runtime records are needed to identify the supervisor.
+    # A missing log or replaced executable must not prevent a native stop.
+    runtime_dir=${pidfile%/*}
+    if [ -e "$runtime_dir" ] || [ -L "$runtime_dir" ]; then
+        if [ -d "$runtime_dir" ] && [ ! -L "$runtime_dir" ]; then
+            case "$(/usr/bin/stat -f '%u:%Lp' "$runtime_dir")" in
+                0:[0-7][0145][0145]) ;;
+                *) warn 'Client Push runtime directory is not protected'; return 1 ;;
+            esac
+        else
+            warn 'Client Push runtime directory is invalid'; return 1
+        fi
+    fi
+    for pid_record in "$pidfile" "$child_pidfile"; do
+        if [ -L "$pid_record" ] || { [ -e "$pid_record" ] && [ ! -f "$pid_record" ]; }; then
+            warn 'Client Push PID record is invalid'; return 1
+        fi
+    done
+    supervisor=$(check_pidfile "$pidfile" "$command")
+    if [ -z "$supervisor" ]; then
+        # A leftover PID file is uncertain, not permission to kill a guessed PID.
+        [ ! -e "$pidfile" ] || { warn 'Client Push supervisor identity is uncertain'; return 1; }
+        [ ! -e "$child_pidfile" ] || { warn 'Client Push retained child identity is uncertain'; return 1; }
+        [ -z "$(check_process /usr/local/libexec/fledglet/notify_push)" ] || {
+            warn 'Client Push child exists without a verified supervisor'; return 1;
+        }
+        return 0
+    fi
+    # daemon(8) keeps its supervisor pidfile open. An unrelated daemon(8)
+    # process can have the same executable name after PID reuse.
+    if ! files=$(/usr/bin/fstat -p "$supervisor" "$pidfile") \
+        || ! printf '%s\n' "$files" | /usr/bin/awk -v pid="$supervisor" \
+            'NR > 1 && $1 == "root" && $3 == pid { found=1 } END { exit !found }'; then
+        warn 'Client Push supervisor identity is uncertain'; return 1
+    fi
+    kill -TERM "$supervisor" || return 1
+    attempt=0
+    while [ "$attempt" -lt 30 ]; do
+        current=$(check_pidfile "$pidfile" "$command")
+        if [ -z "$current" ] && [ ! -e "$pidfile" ] && [ ! -e "$child_pidfile" ]; then
+            [ -z "$(check_process /usr/local/libexec/fledglet/notify_push)" ] || {
+                warn 'Client Push child survived its supervisor'; return 1;
+            }
+            return 0
+        fi
+        [ "$current" = "$supervisor" ] || { warn 'Client Push supervisor identity changed'; return 1; }
+        /bin/sleep 1
+        attempt=$((attempt + 1))
+    done
+    # Do not SIGKILL the supervisor and orphan its child, remove its PID file,
+    # or claim a quiesced application.
+    warn 'Client Push stop timed out; retain state and inspect privately'
+    return 1
+}
+
+cloud_notify_push_restart()
+{
+    cloud_notify_push_stop && cloud_notify_push_start
+}
+
+load_rc_config "$name"
+: "${cloud_notify_push_enable:=NO}"
+run_rc_command "$1"

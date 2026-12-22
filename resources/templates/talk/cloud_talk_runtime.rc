@@ -1,0 +1,34 @@
+#!/bin/sh
+# PROVIDE: cloud_talk_runtime
+# REQUIRE: FILESYSTEMS NETWORKING syslogd
+# BEFORE: janus nats turnserver ncs_signaling
+# Create the volatile PID directories before the packaged services start.
+# shellcheck source=/dev/null
+. /etc/rc.subr
+name=cloud_talk_runtime
+# Consumed by rc.subr.
+# shellcheck disable=SC2034
+rcvar=cloud_talk_runtime_enable
+# shellcheck disable=SC2034
+start_cmd=cloud_talk_runtime_start
+cloud_talk_runtime_start()
+{
+    for user in cloudjanus _turnserver; do
+        case "$user" in
+            cloudjanus) directory=/var/run/cloud-janus ;;
+            _turnserver) directory=/var/run/turnserver ;;
+        esac
+        if [ -e "$directory" ] || [ -L "$directory" ]; then
+            if [ -L "$directory" ] || [ ! -d "$directory" ] ||
+                [ "$(/usr/bin/stat -f '%Su:%Sg:%Lp' "$directory")" != "$user:$user:750" ]; then
+                warn "Unexpected Talk PID directory at $directory"
+                return 1
+            fi
+        else
+            /usr/bin/install -d -o "$user" -g "$user" -m 750 "$directory" || return 1
+        fi
+    done
+}
+load_rc_config "$name"
+: "${cloud_talk_runtime_enable:=NO}"
+run_rc_command "$1"

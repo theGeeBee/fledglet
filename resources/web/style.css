@@ -1,0 +1,192 @@
+:root {
+  color-scheme: light;
+  --lime: #bad660;
+  --ink: #1d2719;
+  --muted: #4b5845;
+  --line: #c9d0c3;
+  --input-line: #7b8973;
+  --paper: #fff;
+  --wash: #f4f6ef;
+  --focus: #496518;
+  font: 100%/1.5 system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--wash);
+}
+
+.page {
+  width: min(100% - 2rem, 76rem);
+  margin-inline: auto;
+}
+
+.masthead {
+  border-top: 0.3rem solid var(--lime);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.masthead-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.65rem;
+}
+
+.wordmark {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.intro { margin-block: 1.75rem 1.25rem; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(1.55rem, 4vw, 2rem); line-height: 1.2; }
+h2 { font-size: 1.25rem; line-height: 1.25; }
+p { max-width: 70ch; }
+.intro p { margin-top: 0.45rem; color: var(--muted); }
+
+.layout, .steps {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+.layout > *, .steps > *, .row > * { min-width: 0; }
+
+@media (min-width: 60rem) {
+  .layout { grid-template-columns: minmax(0, 3fr) minmax(19rem, 2fr); }
+  .activity { position: sticky; top: 1rem; }
+}
+
+.panel {
+  padding: clamp(0.85rem, 2vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--paper);
+}
+
+.panel > * + *, .control > * + *, .fields > * + * { margin-top: 0.65rem; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+}
+
+.row > .control, .row > input { flex: 1 1 14rem; }
+
+label { display: block; font-weight: 600; }
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input:not([type="checkbox"]), select, textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--input-line);
+  border-radius: 0.3rem;
+  background: var(--paper);
+}
+
+input[type="file"] { max-width: 100%; }
+
+button {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--input-line);
+  border-radius: 0.3rem;
+  background: var(--paper);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:not(:disabled):hover { background: var(--wash); }
+button.primary:not(:disabled) { background: var(--lime); border-color: var(--focus); }
+button.primary:not(:disabled):hover { background: #c9e177; }
+
+button:disabled, input:disabled, select:disabled {
+  color: var(--muted);
+  background: var(--wash);
+  border-color: var(--line);
+  cursor: default;
+}
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+code, pre, textarea {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+textarea { resize: vertical; }
+
+pre {
+  max-height: 22rem;
+  margin-bottom: 0;
+  padding: 0.65rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  background: var(--wash);
+}
+
+summary { cursor: pointer; font-weight: 650; }
+
+fieldset {
+  min-width: 0;
+  margin-inline: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+}
+
+legend { padding-inline: 0.25rem; font-weight: 650; }
+.fields, #vm-help { margin-top: 0.65rem; }
+
+.recipe-form > details, .recipe-form fieldset { margin-block: 0.55rem; }
+.recipe-form details > * + *, .recipe-form fieldset > * + *, #recipe-json > * + * { margin-top: 0.55rem; }
+.recipe-form > details {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+button[aria-pressed="true"] { border-color: var(--focus); background: var(--wash); }
+
+.checkbox {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  font-weight: 400;
+}
+
+a { color: #355412; }
+.note, .session-label, footer { color: var(--muted); font-size: 0.875rem; }
+.status { font-weight: 650; }
+
+.notice {
+  padding: 0.6rem 0.75rem;
+  color: #69281c;
+  background: #fff1ec;
+  border-inline-start: 0.2rem solid #a34a34;
+  overflow-wrap: anywhere;
+}
+
+footer { padding-block: 1.3rem; }
+footer span { white-space: nowrap; }
