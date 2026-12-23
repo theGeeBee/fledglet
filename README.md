@@ -8,22 +8,53 @@ tools. There is no installer service to keep running.
 ## Try it
 
 This is the `0.1.0-dev` source preview, not a stable release. Use FreeBSD 15+
-on amd64 with ZFS and Python 3.11 or later. Set `COMMIT` to the full commit ID
-you intend to run and verify it through a trusted source before checkout:
+on amd64 with ZFS and Python 3.11 or later. Replace `REVIEWED_COMMIT_ID` with
+the full commit ID you’ve verified:
 
 ```sh
-git clone --branch release --no-checkout https://github.com/theGeeBee/fledglet.git fledglet || exit 1
-cd fledglet || exit 1
-git checkout --detach "$COMMIT" || exit 1
-test "$(git rev-parse HEAD)" = "$COMMIT" || exit 1
-sh install.sh plan examples/nextcloud-only.json
+git clone https://github.com/theGeeBee/fledglet.git &&
+cd fledglet &&
+git checkout --detach REVIEWED_COMMIT_ID
 ```
 
-The example is for previewing a plan, not for applying to your network. To
-install, run `sh install.sh` from a root terminal on the FreeBSD host. Choose
-what you want to install, enter your network settings, and review the plan
+Run the installer from a root terminal on the FreeBSD host.
+
+### 1. Terminal wizard (default)
+
+```sh
+sh install.sh
+```
+
+Choose what to install, enter your network settings, and review the plan
 before approving it. The optional **fledglet theme** changes only Nextcloud's
 colours and background; you can turn it off.
+
+### 2. Browser installer
+
+```sh
+sh install.sh serve
+```
+
+Open `http://127.0.0.1:8765/` and enter the token shown in the terminal.
+If you’re connecting from another machine, start the installer in an SSH
+session with a local tunnel:
+
+```sh
+ssh -L 127.0.0.1:8765:127.0.0.1:8765 root@installer-host
+```
+
+### 3. Saved recipe (CLI)
+
+Copy `examples/nextcloud-only.json` to `$HOME/fledglet.json` and edit the
+copy for your host. Preview it, then start the install:
+
+```sh
+sh install.sh plan "$HOME/fledglet.json" &&
+sh install.sh install --config "$HOME/fledglet.json"
+```
+
+A saved recipe skips the wizard. This preview still asks you to review and
+approve the install; unattended Apply isn’t supported.
 
 ## What’s been tested
 
